@@ -1,28 +1,39 @@
-﻿# STM32 EXTI LED Control
+# STM32 EXTI LED Control
 
 ![Language](https://img.shields.io/badge/Language-C-blue)
 ![Platform](https://img.shields.io/badge/Platform-STM32-green)
-![Board](https://img.shields.io/badge/Board-NUCLEO--F401RE-orange)
+![Board](https://img.shields.io/badge/Board-NUCLEO--F411RE-orange)
 ![Library](https://img.shields.io/badge/Library-HAL-red)
 ![Interrupt](https://img.shields.io/badge/Interrupt-EXTI-purple)
+![Timing](https://img.shields.io/badge/Timing-Non--Blocking-blue)
+![Status](https://img.shields.io/badge/Status-In%20Development-yellow)
 
 ## Overview
 
-This project demonstrates interrupt-driven GPIO control using the STM32 NUCLEO-F411RE development board and the STM32 HAL library.
+This project demonstrates interrupt-driven GPIO control and non-blocking timing on the STM32 NUCLEO-F411RE development board using the C programming language and STM32 HAL library.
 
-The onboard user button (B1) generates an external interrupt through the EXTI peripheral. When the interrupt is triggered, the onboard green LED (LD2) turns on and remains active even after the button is released.
+The project combines external interrupts with software-based time management to control the onboard LED through the user button without blocking the main execution loop.
 
-Unlike polling-based implementations, this project uses an event-driven approach, allowing the microcontroller to respond to external events without continuously checking the button state inside the main loop.
+Pressing the user button activates the LED blinking mode. The LED changes its state every four seconds. Pressing the button again terminates the blinking cycle and turns the LED off.
 
-## Features
+## Project Evolution
 
-- Interrupt-driven GPIO control.
-- External Interrupt (EXTI) configuration.
-- Nested Vectored Interrupt Controller (NVIC) integration.
-- STM32 HAL callback implementation.
-- Persistent LED activation.
-- Event-driven embedded programming.
-- No external hardware required.
+### Version 1.0 — Interrupt-Based LED Activation
+
+- External interrupt configuration using EXTI.
+- LED activation through the onboard user button.
+- Persistent LED activation after button release.
+- GPIO and NVIC integration.
+- HAL interrupt callback implementation.
+
+### Version 2.0 — Non-Blocking LED Blinking
+
+- Button-controlled blinking activation and deactivation.
+- Configurable LED blinking interval.
+- Non-blocking timing using HAL_GetTick().
+- Shared state management using the volatile keyword.
+- LED state switching using HAL_GPIO_TogglePin().
+- Continuous main loop execution without HAL_Delay().
 
 ## Hardware and Software
 
@@ -31,6 +42,9 @@ Unlike polling-based implementations, this project uses an event-driven approach
 | Development Board | STM32 NUCLEO-F411RE |
 | Microcontroller | STM32F411RET6 |
 | Processor | ARM Cortex-M4 |
+| Maximum CPU Frequency | 100 MHz |
+| Flash Memory | 512 KB |
+| SRAM | 128 KB |
 | Programming Language | C |
 | Development Environment | STM32CubeIDE |
 | Configuration Tool | STM32CubeMX |
@@ -43,55 +57,106 @@ Unlike polling-based implementations, this project uses an event-driven approach
 | PA5 | GPIO_Output | Onboard Green LED (LD2) |
 | PC13 | GPIO_EXTI13 | User Button (B1) |
 
+The EXTI line[15:10] interrupt is enabled through the NVIC configuration.
+
 ## Working Principle
 
-1. The system initializes the GPIO and NVIC peripherals.
-2. The microcontroller waits for an external interrupt.
-3. Pressing the user button triggers an EXTI interrupt.
-4. The HAL interrupt callback function is executed.
-5. The LED output pin is set to HIGH.
-6. The LED remains active until the system is reset or powered off.
+1. The system initializes the required peripherals.
+2. The LED remains off in the initial state.
+3. Pressing the user button generates an external interrupt.
+4. The interrupt callback activates the blinking mode.
+5. The main loop monitors elapsed time using HAL_GetTick().
+6. The LED changes its state every 4000 milliseconds.
+7. Pressing the button again disables the blinking mode and turns the LED off.
 
-## Interrupt Callback Implementation
+## Interrupt-Based State Management
+
+```c
+volatile uint8_t led_active = 0;
+uint32_t previous_time = 0;
+```
+
+The volatile keyword ensures that changes made to the shared state variable inside the interrupt callback are observed by the main execution loop.
 
 ```c
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 {
-    if (GPIO_Pin == GPIO_PIN_13)
+    if(GPIO_Pin == GPIO_PIN_13)
     {
-        HAL_GPIO_WritePin(GPIOA, GPIO_PIN_5, GPIO_PIN_SET);
+        led_active = !led_active;
     }
 }
 ```
 
-The callback function identifies the interrupt source and activates the corresponding GPIO output.
+The interrupt callback switches the system between active and inactive blinking modes.
 
-## Polling vs. Interrupt
+## Non-Blocking Timing
 
-| Polling | Interrupt |
+```c
+while (1)
+{
+    if(led_active)
+    {
+        if(HAL_GetTick() - previous_time >= 4000)
+        {
+            previous_time = HAL_GetTick();
+
+            HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_5);
+        }
+    }
+    else
+    {
+        HAL_GPIO_WritePin(GPIOA, GPIO_PIN_5, GPIO_PIN_RESET);
+        previous_time = HAL_GetTick();
+    }
+}
+```
+
+Instead of using HAL_Delay(), the application calculates elapsed time using HAL_GetTick(). This approach allows the main loop to continue executing without waiting for the blinking interval to expire.
+
+## LED Timing Configuration
+
+| Parameter | Value |
 |---|---|
-| Continuously checks input state | Responds to external events |
-| Requires repeated CPU operations | Avoids continuous input checking |
-| Input is checked inside the main loop | Events are handled through interrupt callbacks |
+| State Change Interval | 4000 ms |
+| LED ON Duration | 4 seconds |
+| LED OFF Duration | 4 seconds |
+| Full Blinking Period | 8 seconds |
 
-## Learning Objectives
+## Blocking vs. Non-Blocking Timing
 
-This project provides practical experience with fundamental embedded systems concepts:
+| Blocking Timing | Non-Blocking Timing |
+|---|---|
+| HAL_Delay() | HAL_GetTick() |
+| Waits until the delay expires | Continuously checks elapsed time |
+| Blocks main loop execution | Allows continuous main loop execution |
+| Limited main loop flexibility | Supports additional concurrent tasks |
 
-- GPIO input and output configuration.
-- Hardware interrupts.
-- EXTI and NVIC peripherals.
+## Embedded Systems Concepts
+
+This project demonstrates several fundamental embedded software development concepts:
+
+- GPIO configuration and control.
+- External Interrupts (EXTI).
+- Nested Vectored Interrupt Controller (NVIC).
+- Interrupt Service Routines (ISR).
 - HAL callback functions.
-- Event-driven programming.
-- ARM Cortex-M microcontroller architecture.
+- Volatile variables.
+- Software-based timing.
+- Non-blocking programming.
+- Event-driven architecture.
+- Basic state management.
 
 ## Future Improvements
 
-- Button debouncing.
-- Multiple external interrupt sources.
-- Timer-based LED control.
-- Low-power mode integration.
-- Modular GPIO driver implementation.
+- [ ] Software-based button debouncing.
+- [ ] Hardware timer-based LED blinking.
+- [ ] Timer interrupt integration.
+- [ ] Short and long button press detection.
+- [ ] Multiple LED operating modes.
+- [ ] Finite State Machine (FSM) implementation.
+- [ ] Modular embedded software architecture.
+- [ ] Low-power mode integration.
 
 ## Author
 
