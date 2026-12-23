@@ -8,7 +8,7 @@
 
 ## Overview
 
-This project demonstrates interrupt-driven GPIO control using the STM32 NUCLEO-F401RE development board and the STM32 HAL library.
+This project demonstrates interrupt-driven GPIO control using the STM32 NUCLEO-F411RE development board and the STM32 HAL library.
 
 The onboard user button (B1) generates an external interrupt through the EXTI peripheral. When the interrupt is triggered, the onboard green LED (LD2) turns on and remains active even after the button is released.
 
@@ -28,8 +28,8 @@ Unlike polling-based implementations, this project uses an event-driven approach
 
 | Component | Description |
 |---|---|
-| Development Board | STM32 NUCLEO-F401RE |
-| Microcontroller | STM32F401RET6 |
+| Development Board | STM32 NUCLEO-F411RE |
+| Microcontroller | STM32F411RET6 |
 | Processor | ARM Cortex-M4 |
 | Programming Language | C |
 | Development Environment | STM32CubeIDE |
