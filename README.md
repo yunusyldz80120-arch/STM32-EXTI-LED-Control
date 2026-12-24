@@ -97,7 +97,7 @@ while (1)
 {
     if(led_active)
     {
-        if(HAL_GetTick() - previous_time >= 4000)
+        if(HAL_GetTick() - previous_time >= LED_INTERVAL_MS)
         {
             previous_time = HAL_GetTick();
 
@@ -118,10 +118,10 @@ Instead of using HAL_Delay(), the application calculates elapsed time using HAL_
 
 | Parameter | Value |
 |---|---|
-| State Change Interval | 4000 ms |
-| LED ON Duration | 4 seconds |
-| LED OFF Duration | 4 seconds |
-| Full Blinking Period | 8 seconds |
+| State Change Interval | 2000 ms |
+| LED ON Duration | 2 seconds |
+| LED OFF Duration | 2 seconds |
+| Full Blinking Period | 4 seconds |
 
 ## Blocking vs. Non-Blocking Timing
 
